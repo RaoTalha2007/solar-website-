@@ -7,7 +7,7 @@ interface PackagesProps {
   onTriggerQuote: (bundle: SolarBundle) => void;
 }
 
-export default function Packages({ bundles, onTriggerQuote }: PackagesProps) {
+export default function Packages({ bundles = [], onTriggerQuote }: PackagesProps) {
   const formatPKR = (num: number) => {
     return "PKR " + num.toLocaleString("en-PK");
   };
@@ -99,7 +99,7 @@ export default function Packages({ bundles, onTriggerQuote }: PackagesProps) {
                 </span>
                 
                 <ul className="space-y-3">
-                  {bundle.items.map((item, idx) => (
+                  {(bundle.items || []).map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2.5 text-xs text-slate-600">
                       <div className="p-0.5 bg-orange-50 text-brand-orange rounded-full shrink-0 mt-0.5 border border-orange-100">
                         <Check className="w-3 h-3 stroke-[3]" />

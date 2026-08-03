@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { Save, Plus, Trash, ArrowUp, ArrowDown, ShieldCheck, Check, Menu } from "lucide-react";
-import { dbGetNavbarItems, dbSaveNavbarItems } from "../../lib/supabase";
-import { NavbarItem } from "../../types";
+import { Save, Plus, Trash, ArrowUp, ArrowDown, ShieldCheck, Check, Menu, Palette } from "lucide-react";
+import { dbGetNavbarItems, dbSaveNavbarItems, dbGetBrandSettings, dbSaveBrandSettings } from "../../lib/supabase";
+import { NavbarItem, BrandSettings } from "../../types";
+import MediaPicker from "./MediaPicker";
 
 interface AdminNavbarProps {
   onSave?: () => void;
@@ -19,18 +20,26 @@ export default function AdminNavbar({ onSave }: AdminNavbarProps) {
   // Visual features state (simulated in localStorage settings)
   const [isSticky, setIsSticky] = useState(true);
   const [showCTA, setShowCTA] = useState(true);
+  const [brand, setBrand] = useState<BrandSettings | null>(null);
 
   useEffect(() => {
     const fetchNav = async () => {
-      const n = await dbGetNavbarItems();
-      setItems(n);
-      
-      const stickyState = localStorage.getItem("bsec_nav_sticky") !== "false";
-      const ctaState = localStorage.getItem("bsec_nav_cta") !== "false";
-      setIsSticky(stickyState);
-      setShowCTA(ctaState);
+      try {
+        const n = await dbGetNavbarItems();
+        setItems(n);
+        
+        const b = await dbGetBrandSettings();
+        setBrand(b);
 
-      setLoading(false);
+        const stickyState = localStorage.getItem("bsec_nav_sticky") !== "false";
+        const ctaState = localStorage.getItem("bsec_nav_cta") !== "false";
+        setIsSticky(stickyState);
+        setShowCTA(ctaState);
+      } catch (err) {
+        console.error("Error loading navbar config:", err);
+      } finally {
+        setLoading(false);
+      }
     };
     fetchNav();
   }, []);
@@ -42,6 +51,9 @@ export default function AdminNavbar({ onSave }: AdminNavbarProps) {
 
   const handleSave = async () => {
     await dbSaveNavbarItems(items);
+    if (brand) {
+      await dbSaveBrandSettings(brand);
+    }
     localStorage.setItem("bsec_nav_sticky", isSticky.toString());
     localStorage.setItem("bsec_nav_cta", showCTA.toString());
     onSave?.();
@@ -205,7 +217,7 @@ export default function AdminNavbar({ onSave }: AdminNavbarProps) {
           </div>
         </div>
 
-        {/* Right Column: Layout Behaviours */}
+        {/* Right Column: Layout Behaviours & Brand Identity */}
         <div className="space-y-5 bg-slate-50 p-5 border border-slate-200">
           <h3 className="font-bold text-xs uppercase tracking-wider text-brand-navy border-b pb-1">
             Global Layout Behaviours
@@ -248,6 +260,45 @@ export default function AdminNavbar({ onSave }: AdminNavbarProps) {
               </button>
             </div>
           </div>
+
+          {/* Brand Identity Form */}
+          {brand && (
+            <div className="space-y-4 pt-4 border-t border-slate-200">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-brand-navy flex items-center gap-1.5">
+                <Palette className="w-4 h-4 text-brand-orange" />
+                Corporate Identity
+              </h3>
+
+              <div className="space-y-3">
+                <MediaPicker
+                  value={brand.logoUrl}
+                  onChange={(url) => setBrand({ ...brand, logoUrl: url })}
+                  label="Corporate Logo"
+                  allowedTypes={["image/"]}
+                />
+
+                <div className="space-y-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Logo Alt/Company Name Text
+                  </label>
+                  <input
+                    type="text"
+                    value={brand.logoName}
+                    onChange={(e) => setBrand({ ...brand, logoName: e.target.value })}
+                    className="w-full bg-white px-2.5 py-1.5 border border-slate-300 text-xs rounded"
+                    placeholder="e.g. Bsecure"
+                  />
+                </div>
+
+                <MediaPicker
+                  value={brand.heroBgUrl}
+                  onChange={(url) => setBrand({ ...brand, heroBgUrl: url })}
+                  label="Default Hero Background Override"
+                  allowedTypes={["image/"]}
+                />
+              </div>
+            </div>
+          )}
 
           <div className="p-3 bg-orange-50 border border-orange-100 rounded text-[11px] text-slate-600 space-y-1">
             <span className="font-bold text-brand-navy uppercase block">Dynamic Logo Sync</span>

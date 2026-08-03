@@ -1,0 +1,72 @@
+# =========================================================
+# Bsecure Enterprise CI/CD Deployment Pipeline
+# =========================================================
+name: Enterprise Core CI/CD
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  verify:
+    name: Lint, Type Check & Build Compilation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v3
+
+      - name: Setup Node.js Environment
+        uses: actions/setup-node@v3
+        with:
+          node-version: 18
+          cache: 'npm'
+
+      - name: Clean Install Dependencies
+        run: npm ci
+
+      - name: Static Syntax Linter (TypeScript compilation test)
+        run: npm run lint
+
+      - name: Full Application Build Compilation
+        run: npm run build
+
+  dockerize:
+    name: Containerize & Stage for Deployment
+    needs: [verify]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v3
+
+      - name: Set up Docker Buildx
+        uses: orgs/docker/setup-buildx-action@v2
+        # Fallback to general setup if buildx is not in user repo
+        continue-on-error: true
+
+      - name: Build Local Production Docker Image
+        run: |
+          docker build -t bsecure-enterprise-erp:${{ github.sha }} -f Dockerfile .
+          docker tag bsecure-enterprise-erp:${{ github.sha }} bsecure-enterprise-erp:latest
+
+      # Deployment guide directives (Google Cloud Run blueprint)
+      # Uncomment and configure with GCP Workload Identity secrets when ready for automated Cloud Run deployments:
+      # - name: Authenticate to Google Cloud
+      #   uses: google-github-actions/auth@v1
+      #   with:
+      #     credentials_json: ${{ secrets.GCP_SA_KEY }}
+      #
+      # - name: Push Docker Image to GCR/GAR
+      #   run: |
+      #     docker tag bsecure-enterprise-erp:${{ github.sha }} gcr.io/${{ secrets.GCP_PROJECT_ID }}/bsecure-erp:${{ github.sha }}
+      #     docker push gcr.io/${{ secrets.GCP_PROJECT_ID }}/bsecure-erp:${{ github.sha }}
+      #
+      # - name: Deploy to Google Cloud Run
+      #   uses: google-github-actions/deploy-cloudrun@v1
+      #   with:
+      #     service: bsecure-enterprise-erp
+      #     image: gcr.io/${{ secrets.GCP_PROJECT_ID }}/bsecure-erp:${{ github.sha }}
+      #     region: asia-east1
+      #     flags: '--allow-unauthenticated --port=3000 --service-account=bsecure-cloud-runner@${{ secrets.GCP_PROJECT_ID }}.iam.gserviceaccount.com'

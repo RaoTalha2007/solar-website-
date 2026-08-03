@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { Save, Shield, MapPin, Compass, Globe, Info, Clock, CheckCircle } from "lucide-react";
+import { Save, Shield, MapPin, Compass, Globe, Info, Clock, CheckCircle, Image as ImageIcon } from "lucide-react";
 import { dbGetWebsiteSettings, dbSaveWebsiteSettings } from "../../lib/supabase";
 import { WebsiteSettings } from "../../types";
+import MediaPicker from "./MediaPicker";
 
 interface AdminFooterProps {
   onSave?: () => void;
@@ -172,86 +173,54 @@ export default function AdminFooter({ onSave }: AdminFooterProps) {
           </div>
         </div>
 
-        {/* Right Side: Coordinates & Social Accounts */}
+        {/* Right Side: SEO & Metadata */}
         <div className="space-y-4">
           <h3 className="font-bold text-xs uppercase tracking-wider text-brand-navy border-b pb-1">
-            Google Maps & Social Coordinates
+            SEO & Browser Media Assets
           </h3>
 
-          <div className="grid grid-cols-2 gap-4 bg-slate-50 p-3 border border-slate-200">
-            <div className="space-y-1">
-              <label className="block text-[9px] font-mono font-bold uppercase text-slate-500">Google Map Lat</label>
-              <input
-                type="text"
-                required
-                value={settings.googleMapsLat}
-                onChange={(e) => setSettings({ ...settings, googleMapsLat: e.target.value })}
-                className="w-full bg-white px-2.5 py-1.5 border border-slate-300 text-xs rounded font-mono"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="block text-[9px] font-mono font-bold uppercase text-slate-500">Google Map Lng</label>
-              <input
-                type="text"
-                required
-                value={settings.googleMapsLng}
-                onChange={(e) => setSettings({ ...settings, googleMapsLng: e.target.value })}
-                className="w-full bg-white px-2.5 py-1.5 border border-slate-300 text-xs rounded font-mono"
-              />
-            </div>
-          </div>
-
           <div className="space-y-3 pt-1">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="block text-[10px] font-bold uppercase text-slate-500">Facebook URL</label>
-                <input
-                  type="text"
-                  value={settings.facebookUrl}
-                  onChange={(e) => setSettings({ ...settings, facebookUrl: e.target.value })}
-                  className="w-full px-3 py-2 border-2 border-slate-200 focus:border-brand-orange focus:outline-none text-xs rounded"
+            <div className="pt-2 space-y-4">
+              <div className="space-y-3">
+                <MediaPicker
+                  value={settings.faviconUrl || ""}
+                  onChange={(url) => setSettings({ ...settings, faviconUrl: url })}
+                  label="Browser Favicon (.ico / .png)"
+                  allowedTypes={["image/x-icon", "image/png", "image/vnd.microsoft.icon", "image/"]}
+                  placeholder="No favicon configured"
                 />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-[10px] font-bold uppercase text-slate-500">Instagram URL</label>
-                <input
-                  type="text"
-                  value={settings.instagramUrl}
-                  onChange={(e) => setSettings({ ...settings, instagramUrl: e.target.value })}
-                  className="w-full px-3 py-2 border-2 border-slate-200 focus:border-brand-orange focus:outline-none text-xs rounded"
-                />
-              </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="block text-[10px] font-bold uppercase text-slate-500">LinkedIn Company Page</label>
-                <input
-                  type="text"
-                  value={settings.linkedinUrl}
-                  onChange={(e) => setSettings({ ...settings, linkedinUrl: e.target.value })}
-                  className="w-full px-3 py-2 border-2 border-slate-200 focus:border-brand-orange focus:outline-none text-xs rounded"
+                <MediaPicker
+                  value={settings.seoImageUrl || ""}
+                  onChange={(url) => setSettings({ ...settings, seoImageUrl: url })}
+                  label="SEO Social Share Image Preview (OG Image)"
+                  allowedTypes={["image/"]}
+                  placeholder="No SEO image configured"
                 />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-[10px] font-bold uppercase text-slate-500">YouTube Channel URL</label>
-                <input
-                  type="text"
-                  value={settings.youtubeUrl}
-                  onChange={(e) => setSettings({ ...settings, youtubeUrl: e.target.value })}
-                  className="w-full px-3 py-2 border-2 border-slate-200 focus:border-brand-orange focus:outline-none text-xs rounded"
-                />
-              </div>
-            </div>
 
-            <div className="space-y-1">
-              <label className="block text-[10px] font-bold uppercase text-slate-500">WhatsApp Dispatch Link</label>
-              <input
-                type="text"
-                value={settings.whatsappUrl}
-                onChange={(e) => setSettings({ ...settings, whatsappUrl: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-slate-200 focus:border-brand-orange focus:outline-none text-xs rounded text-brand-navy font-bold"
-              />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="block text-[10px] font-bold uppercase text-slate-500">SEO Custom Title</label>
+                    <input
+                      type="text"
+                      value={settings.seoTitle || ""}
+                      onChange={(e) => setSettings({ ...settings, seoTitle: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 focus:border-brand-orange focus:outline-none text-xs rounded font-medium"
+                      placeholder="e.g. Bsecure Engineering | Premier Solar EPC"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[10px] font-bold uppercase text-slate-500">SEO Custom Description</label>
+                    <input
+                      type="text"
+                      value={settings.seoDescription || ""}
+                      onChange={(e) => setSettings({ ...settings, seoDescription: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 focus:border-brand-orange focus:outline-none text-xs rounded font-medium"
+                      placeholder="e.g. Enterprise solar power generation systems"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

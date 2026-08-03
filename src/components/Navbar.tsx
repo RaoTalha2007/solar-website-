@@ -22,7 +22,7 @@ export default function Navbar({
   const [isOpen, setIsOpen] = React.useState(false);
 
   // Use dynamic navItems if available, otherwise use default fallback list
-  const navItems = navbarItems && navbarItems.length > 0 
+  const baseItems = navbarItems && navbarItems.length > 0 
     ? navbarItems.map(item => ({ id: item.targetTab, label: item.label }))
     : [
         { id: "home", label: "Home" },
@@ -31,11 +31,16 @@ export default function Navbar({
         { id: "contact", label: "Contact Us" }
       ];
 
+  const navItems = [
+    ...baseItems,
+    { id: "customer", label: "Client Portal" }
+  ];
+
   const handleNavClick = (targetTab: string) => {
     setIsOpen(false);
     
     // Check if it's one of the primary full page tabs
-    if (targetTab === "shop" || targetTab === "packages" || targetTab === "admin") {
+    if (targetTab === "shop" || targetTab === "packages" || targetTab === "admin" || targetTab === "customer") {
       setTab(targetTab);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
@@ -115,17 +120,6 @@ export default function Navbar({
           {/* CTA Actions */}
           <div className="hidden md:flex items-center gap-4">
             <button
-              onClick={() => setTab("admin")}
-              className={`p-2.5 text-slate-500 hover:text-brand-orange hover:bg-slate-50 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider border border-transparent hover:border-slate-100 ${
-                currentTab === "admin" ? "text-brand-orange bg-orange-50/50" : ""
-              }`}
-              title="Admin Panel"
-            >
-              <Settings className="w-4 h-4 animate-spin-slow text-brand-orange" />
-              <span className="hidden lg:inline">Admin Panel</span>
-            </button>
-            
-            <button
               onClick={onRequestQuote}
               className="bg-brand-orange hover:bg-brand-orange-hover text-white px-6 py-2.5 rounded font-bold uppercase text-xs tracking-wider hover:bg-[#e67e00] transition-colors shadow-lg cursor-pointer flex items-center gap-2 active:scale-95"
             >
@@ -136,13 +130,6 @@ export default function Navbar({
 
           {/* Mobile menu button */}
           <div className="flex items-center md:hidden gap-2">
-            <button
-              onClick={() => setTab("admin")}
-              className="p-2 text-slate-500 hover:text-brand-orange hover:bg-slate-100 rounded-md"
-              title="Admin Panel"
-            >
-              <Settings className="w-5 h-5" />
-            </button>
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="p-2 text-brand-navy hover:text-brand-orange hover:bg-slate-100 rounded-md focus:outline-none"

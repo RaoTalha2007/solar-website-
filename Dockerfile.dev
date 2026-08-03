@@ -1,0 +1,27 @@
+# ==========================================
+# Development Dockerfile
+# ==========================================
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Install build dependencies
+RUN apk add --no-cache libc6-compat python3 make g++
+
+# Copy package manifests
+COPY package*.json ./
+
+# Install all dependencies including typescript / dev tools
+RUN npm install
+
+# Copy application source
+COPY . .
+
+# Set development environment
+ENV NODE_ENV=development
+ENV PORT=3000
+
+EXPOSE 3000
+
+# Start dev cluster using tsx hot development server
+CMD ["npm", "run", "dev"]

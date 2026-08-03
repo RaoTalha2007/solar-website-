@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import MediaPicker from "./MediaPicker";
 import { 
   Briefcase, CheckCircle2, Clipboard, ShieldCheck, MapPin, 
   User, Link2, Calendar, AlertCircle, Eye, Trash, Save, HardDrive 
@@ -8,6 +9,8 @@ import { Project as BaseProject, Lead } from "../../types";
 export interface Project extends BaseProject {
   surveyCoordinates?: string;
   blueprintLink?: string;
+  netMeteringCertificate?: string;
+  qualityCertificate?: string;
   targetCompletionDate?: string;
   engineeringNotes?: string;
   capacity?: string;
@@ -22,8 +25,8 @@ interface AdminProjectsProps {
 }
 
 export default function AdminProjects({
-  projects,
-  leads,
+  projects = [],
+  leads = [],
   onUpdateProjectStage,
   onUpdateFullProject,
   onDeleteProject
@@ -35,6 +38,8 @@ export default function AdminProjects({
   const [assignedEngineer, setAssignedEngineer] = useState("");
   const [surveyCoordinates, setSurveyCoordinates] = useState("");
   const [blueprintLink, setBlueprintLink] = useState("");
+  const [netMeteringCertificate, setNetMeteringCertificate] = useState("");
+  const [qualityCertificate, setQualityCertificate] = useState("");
   const [targetCompletionDate, setTargetCompletionDate] = useState("");
   const [engineeringNotes, setEngineeringNotes] = useState("");
 
@@ -50,6 +55,8 @@ export default function AdminProjects({
     setAssignedEngineer(proj.assignedEngineer || "");
     setSurveyCoordinates(proj.surveyCoordinates || "24.8607, 67.0011");
     setBlueprintLink(proj.blueprintLink || "");
+    setNetMeteringCertificate(proj.netMeteringCertificate || "");
+    setQualityCertificate(proj.qualityCertificate || "");
     setTargetCompletionDate(proj.targetCompletionDate || "");
     setEngineeringNotes(proj.engineeringNotes || "");
   };
@@ -63,6 +70,8 @@ export default function AdminProjects({
       assignedEngineer,
       surveyCoordinates,
       blueprintLink,
+      netMeteringCertificate,
+      qualityCertificate,
       targetCompletionDate,
       engineeringNotes
     };
@@ -151,13 +160,34 @@ export default function AdminProjects({
             </div>
 
             <div className="space-y-1">
-              <label className="block text-[9px] font-bold uppercase text-slate-500">Uploaded Engineering Drawing / CAD blueprint link</label>
-              <input
-                type="text"
-                placeholder="https://..."
+              <MediaPicker
                 value={blueprintLink}
-                onChange={(e) => setBlueprintLink(e.target.value)}
-                className="w-full bg-white px-3 py-2 border border-slate-300 text-xs rounded font-mono text-slate-600"
+                onChange={(url) => setBlueprintLink(url)}
+                label="Uploaded Engineering Drawing / CAD blueprint (PDF / Image)"
+                allowedTypes={["application/pdf", "image/"]}
+                placeholder="No CAD blueprint selected"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <MediaPicker
+                value={netMeteringCertificate}
+                onChange={(url) => setNetMeteringCertificate(url)}
+                label="Net Metering Compliance Certificate (PDF)"
+                allowedTypes={["application/pdf", "image/"]}
+                placeholder="No compliance document uploaded"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <MediaPicker
+                value={qualityCertificate}
+                onChange={(url) => setQualityCertificate(url)}
+                label="Quality Assurance & Inspection Certificate (PDF)"
+                allowedTypes={["application/pdf", "image/"]}
+                placeholder="No QA inspection sheet selected"
               />
             </div>
           </div>
@@ -256,6 +286,28 @@ export default function AdminProjects({
                     className="mt-1.5 py-1 px-2 bg-white border border-slate-200 text-[10px] text-brand-orange uppercase font-bold flex items-center justify-center gap-1 hover:border-brand-orange rounded"
                   >
                     <Link2 className="w-3 h-3" /> Structural CAD blueprint
+                  </a>
+                )}
+
+                {proj.netMeteringCertificate && (
+                  <a
+                    href={proj.netMeteringCertificate}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 py-1 px-2 bg-emerald-50 border border-emerald-200 text-[10px] text-emerald-700 uppercase font-bold flex items-center justify-center gap-1 hover:border-emerald-500 rounded"
+                  >
+                    <Link2 className="w-3 h-3" /> Net Metering compliance Doc
+                  </a>
+                )}
+
+                {proj.qualityCertificate && (
+                  <a
+                    href={proj.qualityCertificate}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 py-1 px-2 bg-blue-50 border border-blue-200 text-[10px] text-blue-700 uppercase font-bold flex items-center justify-center gap-1 hover:border-blue-500 rounded"
+                  >
+                    <Link2 className="w-3 h-3" /> QA inspection sheet
                   </a>
                 )}
               </div>

@@ -37,18 +37,23 @@ export default function AdminOverview({
   projects,
   setTab
 }: AdminOverviewProps) {
-  
+  const safeLeads = Array.isArray(leads) ? leads : [];
+  const safeProducts = Array.isArray(products) ? products : [];
+  const safeBundles = Array.isArray(bundles) ? bundles : [];
+  const safeQuotations = Array.isArray(quotations) ? quotations : [];
+  const safeProjects = Array.isArray(projects) ? projects : [];
+
   // 1. Calculate Core Dashboard Metrics
-  const totalRevenue = quotations
+  const totalRevenue = safeQuotations
     .filter(q => q.status === "Approved")
     .reduce((sum, q) => sum + q.totalPrice, 0);
 
-  const pendingLeadsCount = leads.filter(l => l.status === "New" || l.status === "Contacted" || !l.status).length;
-  const ongoingProjectsCount = projects.filter(p => p.stage !== "Completed").length;
-  const completedProjectsCount = projects.filter(p => p.stage === "Completed").length;
+  const pendingLeadsCount = safeLeads.filter(l => l.status === "New" || l.status === "Contacted" || !l.status).length;
+  const ongoingProjectsCount = safeProjects.filter(p => p.stage !== "Completed").length;
+  const completedProjectsCount = safeProjects.filter(p => p.stage === "Completed").length;
 
-  const totalLeadConversion = leads.length > 0 
-    ? Math.round((leads.filter(l => l.status === "Converted" || projects.some(p => p.customerPhone === l.phone)).length / leads.length) * 100)
+  const totalLeadConversion = safeLeads.length > 0 
+    ? Math.round((safeLeads.filter(l => l.status === "Converted" || safeProjects.some(p => p.customerPhone === l.phone)).length / safeLeads.length) * 100)
     : 78;
 
   // 2. Mock Chart Data for Monthly Performance (Recharts)
@@ -59,16 +64,16 @@ export default function AdminOverview({
     { month: "Apr", Sales: 3500000, Leads: 32, Projects: 7 },
     { month: "May", Sales: 4200000, Leads: 45, Projects: 11 },
     { month: "Jun", Sales: 6100000, Leads: 58, Projects: 15 },
-    { month: "Jul", Sales: totalRevenue || 3900000, Leads: leads.length || 29, Projects: projects.length || 8 },
+    { month: "Jul", Sales: totalRevenue || 3900000, Leads: safeLeads.length || 29, Projects: safeProjects.length || 8 },
   ];
 
   // 3. Package Popularity Shares (Recharts Pie Chart)
-  const bundleCounts = leads.reduce((acc: any, lead) => {
+  const bundleCounts = safeLeads.reduce((acc: any, lead) => {
     acc[lead.packageName] = (acc[lead.packageName] || 0) + 1;
     return acc;
   }, {});
 
-  const packagePopularityData = bundles.map(b => ({
+  const packagePopularityData = safeBundles.map(b => ({
     name: b.capacity + " Sizing",
     value: bundleCounts[b.name] || (b.id === "3kw" ? 14 : b.id === "5kw" ? 8 : 4)
   }));
@@ -76,7 +81,7 @@ export default function AdminOverview({
   const COLORS = ["#0f172a", "#f97316", "#06b6d4", "#10b981", "#8b5cf6"];
 
   // 4. Inventory Alerts
-  const lowStockItems = products.filter(p => p.stock !== undefined && p.stock <= 15);
+  const lowStockItems = safeProducts.filter(p => p.stock !== undefined && p.stock <= 15);
 
   const formatPKR = (val: number) => {
     return "Rs. " + val.toLocaleString("en-PK");
@@ -234,7 +239,7 @@ export default function AdminOverview({
             {/* Center Summary */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none mt-2">
               <span className="text-2xl font-black text-brand-navy font-mono">
-                {leads.length.toString().padStart(2, "0")}
+                {safeLeads.length.toString().padStart(2, "0")}
               </span>
               <span className="text-[9px] uppercase text-slate-400 font-bold">Total Inquiries</span>
             </div>
@@ -273,12 +278,12 @@ export default function AdminOverview({
           </div>
 
           <div className="space-y-2 max-h-64 overflow-y-auto">
-            {leads.filter(l => l.slaCallStatus === "Pending").length === 0 ? (
+            {safeLeads.filter(l => l.slaCallStatus === "Pending").length === 0 ? (
               <div className="p-6 text-center text-slate-400 text-xs bg-slate-50 border border-dashed border-slate-200">
                 ✓ All pending leads contacted within SLA timeline. Excellent job!
               </div>
             ) : (
-              leads.filter(l => l.slaCallStatus === "Pending").map((lead) => (
+              safeLeads.filter(l => l.slaCallStatus === "Pending").map((lead) => (
                 <div key={lead.id} className="p-3 bg-rose-50/50 border border-rose-100 flex items-center justify-between text-xs">
                   <div className="space-y-1">
                     <span className="font-bold text-brand-navy uppercase">{lead.name}</span>

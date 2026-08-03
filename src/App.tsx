@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import ErrorBoundary from "./components/ErrorBoundary";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import LeadModal from "./components/LeadModal";
@@ -7,11 +8,14 @@ import Home from "./pages/Home";
 import Shop from "./pages/Shop";
 import Packages from "./pages/Packages";
 import Admin from "./pages/Admin";
+import CustomerPortal from "./pages/CustomerPortal";
 import { Product, SolarBundle, Lead, BrandSettings, WebsiteSettings, HeroSection, NavbarItem } from "./types";
 import { 
   dbGetProducts, 
   dbSaveProduct, 
   dbDeleteProduct, 
+  dbBulkDeleteProducts,
+  dbBulkImportProducts,
   dbGetBundles, 
   dbSaveBundle, 
   dbGetLeads, 
@@ -31,6 +35,37 @@ import {
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<string>("home");
+
+  // Router listener to enable native URL access to different pages
+  useEffect(() => {
+    const handleLocationChange = () => {
+      const path = window.location.pathname;
+      if (path === "/admin/login") {
+        setCurrentTab("admin");
+      } else if (path === "/customer" || path.startsWith("/customer/")) {
+        setCurrentTab("customer");
+      } else if (path === "/shop") {
+        setCurrentTab("shop");
+      } else if (path === "/packages") {
+        setCurrentTab("packages");
+      } else {
+        setCurrentTab("home");
+      }
+    };
+
+    handleLocationChange();
+    window.addEventListener("popstate", handleLocationChange);
+    return () => window.removeEventListener("popstate", handleLocationChange);
+  }, []);
+
+  const handleSetTab = (tab: string) => {
+    setCurrentTab(tab);
+    setActiveQuotation(null);
+    const targetPath = tab === "admin" ? "/admin/login" : tab === "customer" ? "/customer" : tab === "home" ? "/" : `/${tab}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, "", targetPath);
+    }
+  };
 
   // Core Global States
   const [products, setProducts] = useState<Product[]>([]);
@@ -63,7 +98,6 @@ export default function App() {
     try {
       const fetchedProducts = await dbGetProducts();
       const fetchedBundles = await dbGetBundles();
-      const fetchedLeads = await dbGetLeads();
       const fetchedBrand = await dbGetBrandSettings();
       
       const fetchedSettings = await dbGetWebsiteSettings();
@@ -77,7 +111,6 @@ export default function App() {
 
       setProducts(fetchedProducts);
       setBundles(fetchedBundles);
-      setLeads(fetchedLeads);
       setBrandSettings(fetchedBrand);
 
       setWebsiteSettings(fetchedSettings);
@@ -120,6 +153,35 @@ export default function App() {
       }
     } catch (e) {
       console.error("Error deleting product:", e);
+    }
+  };
+
+  // Handler: Bulk Delete inventory products
+  const handleBulkDeleteProducts = async (ids: string[]) => {
+    try {
+      const success = await dbBulkDeleteProducts(ids);
+      if (success) {
+        setProducts(prev => prev.filter(p => !ids.includes(p.id)));
+      }
+      return success;
+    } catch (e) {
+      console.error("Error in bulk delete:", e);
+      return false;
+    }
+  };
+
+  // Handler: Bulk Import products
+  const handleBulkImportProducts = async (importList: Partial<Product>[]) => {
+    try {
+      const result = await dbBulkImportProducts(importList);
+      if (result.success) {
+        const fetched = await dbGetProducts();
+        setProducts(fetched);
+      }
+      return result;
+    } catch (e) {
+      console.error("Error in bulk import:", e);
+      return { success: false, importedCount: 0, updatedCount: 0 };
     }
   };
 
@@ -183,6 +245,15 @@ export default function App() {
     phone: string;
     address: string;
     monthlyBill: number;
+    city: string;
+    propertyType: string;
+    electricalConfig: string;
+    roofType: string;
+    roofSize: string;
+    connectedLoad: number;
+    appliances: { name: string; quantity: number; load: number }[];
+    attachments: { name: string; url: string; type: string }[];
+    customerNotes?: string;
   }) => {
     const token = "BSEC-" + Math.floor(Math.random() * 899 + 101);
     const activeBundle = selectedBundle || bundles.find(b => b.id === "3kw")!;
@@ -199,7 +270,18 @@ export default function App() {
       timestamp: new Date().toISOString(),
       quotationNo: token,
       slaCallStatus: "Pending",
-      slaSiteVisitStatus: "Pending"
+      slaSiteVisitStatus: "Pending",
+      // Enterprise extensions
+      city: formData.city,
+      propertyType: formData.propertyType,
+      electricalConfig: formData.electricalConfig,
+      roofType: formData.roofType,
+      roofSize: formData.roofSize,
+      connectedLoad: formData.connectedLoad,
+      appliances: formData.appliances,
+      attachments: formData.attachments,
+      customerNotes: formData.customerNotes,
+      status: "New"
     };
 
     try {
@@ -222,10 +304,7 @@ export default function App() {
       {/* Dynamic Navbar */}
       <Navbar 
         currentTab={currentTab} 
-        setTab={(tab) => {
-          setCurrentTab(tab);
-          setActiveQuotation(null); // Clear quotation overlay when clicking other navbar tabs
-        }} 
+        setTab={handleSetTab} 
         brandSettings={brandSettings}
         websiteSettings={websiteSettings}
         navbarItems={navbarItems}
@@ -283,11 +362,17 @@ export default function App() {
                 brandSettings={brandSettings}
                 onAddProduct={handleAddProduct}
                 onDeleteProduct={handleDeleteProduct}
+                onBulkDeleteProducts={handleBulkDeleteProducts}
+                onBulkImportProducts={handleBulkImportProducts}
                 onUpdateBundlePrice={handleUpdateBundlePrice}
                 onUpdateLeadSLA={handleUpdateLeadSLA}
                 onUpdateBrandSettings={handleUpdateBrandSettings}
                 onReloadCMS={loadAllData}
               />
+            )}
+
+            {currentTab === "customer" && (
+              <CustomerPortal />
             )}
           </>
         )}

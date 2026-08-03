@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import MediaPicker from "./MediaPicker";
 import { 
   Sparkles, Save, LayoutTemplate, Plus, Trash, HelpCircle, 
   MessageSquare, Lightbulb, Link2, Eye, HelpCircle as FaqIcon 
@@ -238,14 +239,12 @@ export default function AdminCms({ onSave }: AdminCmsProps) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="space-y-1">
-              <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider">Hero Background Image URL *</label>
-              <input
-                type="text"
-                required
+            <div className="space-y-1 sm:col-span-3">
+              <MediaPicker
                 value={hero.bgUrl}
-                onChange={(e) => setHero({ ...hero, bgUrl: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-slate-200 focus:border-brand-orange focus:outline-none text-sm rounded font-medium"
+                onChange={(url) => setHero({ ...hero, bgUrl: url })}
+                label="Hero Background Image"
+                allowedTypes={["image/"]}
               />
             </div>
             <div className="space-y-1">
@@ -553,16 +552,15 @@ export default function AdminCms({ onSave }: AdminCmsProps) {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-[8px] font-bold uppercase text-slate-400">Logo Image URL</label>
-                    <input
-                      type="text"
+                    <MediaPicker
                       value={prt.logoUrl}
-                      onChange={(e) => {
+                      onChange={(url) => {
                         const copy = [...partners];
-                        copy[idx].logoUrl = e.target.value;
+                        copy[idx].logoUrl = url;
                         setPartners(copy);
                       }}
-                      className="w-full px-2 py-1 border border-slate-200 text-xs rounded text-slate-500"
+                      label="Logo Image"
+                      allowedTypes={["image/"]}
                     />
                   </div>
                 </div>

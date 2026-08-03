@@ -18,7 +18,10 @@ interface ClientTimelineLog {
   message: string;
 }
 
-export default function AdminCRM({ leads, projects, quotations }: AdminCRMProps) {
+export default function AdminCRM({ leads = [], projects = [], quotations = [] }: AdminCRMProps) {
+  const safeLeads = Array.isArray(leads) ? leads : [];
+  const safeProjects = Array.isArray(projects) ? projects : [];
+  const safeQuotations = Array.isArray(quotations) ? quotations : [];
   const [selectedClient, setSelectedClient] = useState<Lead | null>(null);
   
   // Custom timeline logs stored in localStorage
@@ -33,7 +36,7 @@ export default function AdminCRM({ leads, projects, quotations }: AdminCRMProps)
     } else {
       // Default initial seed timelines
       const initialLogs: ClientTimelineLog[] = [];
-      leads.forEach((l) => {
+      safeLeads.forEach((l) => {
         initialLogs.push(
           {
             id: `log-${l.id}-1`,
@@ -58,14 +61,14 @@ export default function AdminCRM({ leads, projects, quotations }: AdminCRMProps)
       localStorage.setItem("bsec_crm_timeline_logs", JSON.stringify(initialLogs));
       setTimelineLogs(initialLogs);
     }
-  }, [leads]);
+  }, [safeLeads]);
 
   useEffect(() => {
     // Select first lead by default if none selected
-    if (leads.length > 0 && !selectedClient) {
-      setSelectedClient(leads[0]);
+    if (safeLeads.length > 0 && !selectedClient) {
+      setSelectedClient(safeLeads[0]);
     }
-  }, [leads, selectedClient]);
+  }, [safeLeads, selectedClient]);
 
   const handleAddTimelineLog = (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,7 +99,7 @@ export default function AdminCRM({ leads, projects, quotations }: AdminCRMProps)
     localStorage.setItem("bsec_crm_timeline_logs", JSON.stringify(updated));
   };
 
-  if (leads.length === 0) {
+  if (safeLeads.length === 0) {
     return (
       <div className="bg-white border-2 border-brand-navy p-12 text-center text-slate-400 font-mono text-sm">
         No leads registered in database. Inquire on the public website to instantiate a CRM Profile.
@@ -105,8 +108,8 @@ export default function AdminCRM({ leads, projects, quotations }: AdminCRMProps)
   }
 
   // Related information for selected client
-  const clientQuotations = quotations.filter(q => q.leadId === selectedClient?.id || q.customerPhone === selectedClient?.phone);
-  const clientProject = projects.find(p => p.customerPhone === selectedClient?.phone || p.quotationNo === selectedClient?.quotationNo);
+  const clientQuotations = safeQuotations.filter(q => q.leadId === selectedClient?.id || q.customerPhone === selectedClient?.phone);
+  const clientProject = safeProjects.find(p => p.customerPhone === selectedClient?.phone || p.quotationNo === selectedClient?.quotationNo);
   const clientTimelines = timelineLogs.filter(t => t.leadId === selectedClient?.id);
 
   return (
@@ -119,7 +122,7 @@ export default function AdminCRM({ leads, projects, quotations }: AdminCRMProps)
         </h3>
 
         <div className="space-y-1 max-h-96 overflow-y-auto">
-          {leads.map((lead) => (
+          {safeLeads.map((lead) => (
             <button
               key={lead.id}
               onClick={() => setSelectedClient(lead)}

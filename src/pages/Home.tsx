@@ -25,13 +25,13 @@ export default function Home({
   setTab, 
   brandSettings, 
   heroSection, 
-  services, 
-  testimonials, 
-  faqs, 
-  partners, 
-  cmsProjects, 
+  services = [], 
+  testimonials = [], 
+  faqs = [], 
+  partners = [], 
+  cmsProjects = [], 
   websiteSettings, 
-  bundles, 
+  bundles = [], 
   onSelectBundle 
 }: HomeProps) {
   const [showCalculatorModal, setShowCalculatorModal] = useState(false);

@@ -12,8 +12,8 @@ interface AdminPackagesProps {
 }
 
 export default function AdminPackages({ 
-  bundles, 
-  products, 
+  bundles = [], 
+  products = [], 
   onUpdateBundlePrice,
   onSaveFullBundle 
 }: AdminPackagesProps) {

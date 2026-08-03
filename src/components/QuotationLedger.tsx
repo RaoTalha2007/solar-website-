@@ -1,18 +1,141 @@
 import React from "react";
 import { motion } from "motion/react";
-import { Lead, SolarBundle } from "../types";
-import { Download, CheckCircle, FileText, Phone, MapPin, Printer, ArrowLeft } from "lucide-react";
+import { Lead, SolarBundle, Quotation } from "../types";
+import { 
+  Download, 
+  CheckCircle, 
+  FileText, 
+  Phone, 
+  MapPin, 
+  Printer, 
+  ArrowLeft, 
+  PenTool, 
+  XCircle, 
+  AlertTriangle, 
+  ShieldAlert, 
+  Check 
+} from "lucide-react";
 import { generateProposalPDF } from "../lib/pdfGenerator";
 
 interface QuotationLedgerProps {
   lead: Lead;
   bundle: SolarBundle;
   onClose: () => void;
+  isCustomerView?: boolean;
+  onApprove?: (signatureName: string) => Promise<void>;
+  onReject?: (reason: string) => Promise<void>;
+  currentStatus?: string;
+  signature?: string;
+  signedAt?: string;
+  rejectionReason?: string;
 }
 
-export default function QuotationLedger({ lead, bundle, onClose }: QuotationLedgerProps) {
+export default function QuotationLedger({ 
+  lead, 
+  bundle, 
+  onClose,
+  isCustomerView = false,
+  onApprove,
+  onReject,
+  currentStatus = "Draft",
+  signature,
+  signedAt,
+  rejectionReason
+}: QuotationLedgerProps) {
+  const [signatureName, setSignatureName] = React.useState("");
+  const [rejectReason, setRejectReason] = React.useState("");
+  const [actionType, setActionType] = React.useState<"approve" | "reject" | null>(null);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [submissionError, setSubmissionError] = React.useState("");
+  const [submissionSuccess, setSubmissionSuccess] = React.useState("");
+
+  const handleApproveSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!signatureName.trim()) {
+      setSubmissionError("Digital signature is required.");
+      return;
+    }
+    setIsSubmitting(true);
+    setSubmissionError("");
+    setSubmissionSuccess("");
+    try {
+      if (onApprove) {
+        await onApprove(signatureName);
+        setSubmissionSuccess("Proposal successfully approved and accepted! Generating project pipeline...");
+        setTimeout(() => {
+          onClose();
+        }, 2000);
+      }
+    } catch (err: any) {
+      setSubmissionError(err.message || "Approval submission failed.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRejectSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rejectReason.trim()) {
+      setSubmissionError("Please provide a reason for declining the quotation.");
+      return;
+    }
+    setIsSubmitting(true);
+    setSubmissionError("");
+    setSubmissionSuccess("");
+    try {
+      if (onReject) {
+        await onReject(rejectReason);
+        setSubmissionSuccess("Proposal has been declined.");
+        setTimeout(() => {
+          onClose();
+        }, 2000);
+      }
+    } catch (err: any) {
+      setSubmissionError(err.message || "Rejection submission failed.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleDownload = () => {
-    generateProposalPDF(lead, bundle.price, bundle.items);
+    const quote: Quotation = {
+      id: "quote-ledger-" + Date.now(),
+      quotationNo: lead.quotationNo || "BSEC-DRAFT",
+      leadId: lead.id || "manual",
+      customerName: lead.name || "Valued Customer",
+      customerEmail: lead.email || "info@bsecure.com.pk",
+      customerPhone: lead.phone || "+92 370 0349043",
+      customerAddress: lead.address || "Karachi, Pakistan",
+      bundleId: bundle.id || "custom",
+      bundleName: lead.packageName || bundle.name || "Custom System",
+      basePrice: bundle.price,
+      laborCost: bundle.installationCost || bundle.laborCost || 0, // compatibility
+      installationCost: bundle.installationCost || bundle.laborCost || 0,
+      transportationCost: bundle.transportationCost || 0,
+      discountAmount: bundle.discount || 0,
+      totalPrice: bundle.price,
+      status: "Draft",
+      items: bundle.items || [],
+      created_at: lead.timestamp || new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      bom: (bundle.items || []).map((item, idx) => {
+        const match = item.match(/^(\d+)x?\s+(.*)$/);
+        const qty = match ? parseInt(match[1]) : 1;
+        const rest = match ? match[2] : item;
+        const specMatch = rest.match(/^(.*?)\s*\((.*?)\)$/);
+        return {
+          id: `bom-ledger-${idx}`,
+          name: specMatch ? specMatch[1] : rest,
+          category: "Other",
+          quantity: qty,
+          price: 0,
+          cost: 0,
+          specs: specMatch ? specMatch[2] : "Standard Component",
+          warranty: "Standard Warranty"
+        };
+      })
+    };
+    generateProposalPDF(quote);
   };
 
   const handlePrint = () => {
@@ -56,15 +179,53 @@ export default function QuotationLedger({ lead, bundle, onClose }: QuotationLedg
         id="proposal-document"
       >
         {/* SUCCESS HIGHLIGHT BAR (Will hide on print) */}
-        <div className="bg-emerald-600 text-white px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 print:hidden">
-          <div className="flex items-center gap-2.5 text-sm font-medium">
-            <CheckCircle className="w-5 h-5 shrink-0" />
-            <span>Quotation Generated Successfully! Bsecure SLAs Are Now Live on Your Account.</span>
+        {isCustomerView ? (
+          <>
+            {(currentStatus === "Accepted" || currentStatus === "Approved") && (
+              <div className="bg-emerald-600 text-white px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 print:hidden">
+                <div className="flex items-center gap-2.5 text-sm font-medium">
+                  <CheckCircle className="w-5 h-5 shrink-0" />
+                  <span>Assalam-o-Alaikum! This proposal has been formally approved and digitally accepted. Site mobilization and engineering setup is active.</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-mono bg-emerald-700/50 px-3 py-1.5 rounded text-emerald-100 uppercase tracking-widest font-bold">
+                  PROPOSAL ACCEPTED
+                </div>
+              </div>
+            )}
+            {currentStatus === "Rejected" && (
+              <div className="bg-red-600 text-white px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 print:hidden">
+                <div className="flex items-center gap-2.5 text-sm font-medium">
+                  <XCircle className="w-5 h-5 shrink-0" />
+                  <span>This solar proposal has been declined/rejected. Rejection Comment: "{rejectionReason || "None"}"</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-mono bg-red-700/50 px-3 py-1.5 rounded text-red-100 uppercase tracking-widest font-bold">
+                  PROPOSAL DECLINED
+                </div>
+              </div>
+            )}
+            {currentStatus !== "Accepted" && currentStatus !== "Approved" && currentStatus !== "Rejected" && (
+              <div className="bg-brand-navy text-white px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 print:hidden">
+                <div className="flex items-center gap-2.5 text-sm font-medium">
+                  <AlertTriangle className="w-5 h-5 text-brand-orange shrink-0 animate-bounce" />
+                  <span>Pending Your Digital Signature: Please review the customized configuration and sign below to trigger site deployment.</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-mono bg-brand-orange px-3 py-1.5 rounded text-white uppercase tracking-widest font-bold animate-pulse">
+                  PENDING SIGNATURE
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="bg-emerald-600 text-white px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 print:hidden">
+            <div className="flex items-center gap-2.5 text-sm font-medium">
+              <CheckCircle className="w-5 h-5 shrink-0" />
+              <span>Quotation Generated Successfully! Bsecure SLAs Are Now Live on Your Account.</span>
+            </div>
+            <div className="flex items-center gap-2 text-xs font-mono bg-emerald-700/50 px-3 py-1.5 rounded text-emerald-100 uppercase tracking-widest font-bold">
+              SLA ACTIVE
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-xs font-mono bg-emerald-700/50 px-3 py-1.5 rounded text-emerald-100 uppercase tracking-widest font-bold">
-            SLA ACTIVE
-          </div>
-        </div>
+        )}
 
         {/* PAGE 1: DOCUMENT COVER & PROPOSAL LETTER */}
         <div className="p-8 sm:p-12 space-y-8 border-b border-slate-100 relative min-h-[960px] flex flex-col justify-between">
@@ -371,10 +532,25 @@ export default function QuotationLedger({ lead, bundle, onClose }: QuotationLedg
               By signing below, the Client formally accepts this technical configuration and the stipulated terms of service.
             </div>
             
-            <div className="grid grid-cols-2 gap-12 pt-6">
+            <div className="grid grid-cols-2 gap-12 pt-6 font-sans">
               <div className="space-y-2 text-center">
-                <div className="h-16 flex items-end justify-center">
-                  <span className="text-xs font-mono text-slate-300 italic">Signature / Digital ID Stamp</span>
+                <div className="h-16 flex items-end justify-center pb-2">
+                  {currentStatus === "Accepted" || currentStatus === "Approved" ? (
+                    <div className="text-center">
+                      <span className="font-serif text-brand-orange text-xl italic font-black block tracking-wider">
+                        {signature || lead.name}
+                      </span>
+                      <span className="text-[9px] font-mono text-slate-400 block uppercase mt-0.5">
+                        Digitally Signed @ {signedAt ? new Date(signedAt).toLocaleString() : new Date().toLocaleDateString()}
+                      </span>
+                    </div>
+                  ) : currentStatus === "Rejected" ? (
+                    <span className="font-serif text-red-600 text-sm uppercase font-bold tracking-widest line-through">
+                      DECLINED / REJECTED
+                    </span>
+                  ) : (
+                    <span className="text-xs font-mono text-slate-300 italic">Signature / Digital ID Stamp</span>
+                  )}
                 </div>
                 <div className="border-t border-slate-400 pt-2 text-xs">
                   <span className="font-bold text-brand-navy block">{lead.name}</span>
@@ -382,9 +558,16 @@ export default function QuotationLedger({ lead, bundle, onClose }: QuotationLedg
                 </div>
               </div>
 
-              <div className="space-y-2 text-center">
-                <div className="h-16 flex items-end justify-center">
-                  <span className="text-xs font-mono text-brand-orange italic font-bold">BSEC Approved</span>
+              <div className="space-y-2 text-center font-sans">
+                <div className="h-16 flex items-end justify-center pb-2">
+                  {currentStatus === "Accepted" || currentStatus === "Approved" ? (
+                    <div className="text-center">
+                      <span className="text-xs font-mono text-brand-orange italic font-extrabold block">BSEC AUTO-APPROVED</span>
+                      <span className="text-[9px] font-mono text-slate-400 block uppercase mt-0.5">Project Pipelines Incepted</span>
+                    </div>
+                  ) : (
+                    <span className="text-xs font-mono text-brand-orange italic font-bold">BSEC Approved</span>
+                  )}
                 </div>
                 <div className="border-t border-slate-400 pt-2 text-xs">
                   <span className="font-bold text-brand-navy block">Authorized Director</span>
@@ -396,6 +579,129 @@ export default function QuotationLedger({ lead, bundle, onClose }: QuotationLedg
         </div>
 
       </motion.div>
+
+      {/* PORTAL INTERACTIVE SIGN-OFF PANEL (Visible in Customer View when status is pending) */}
+      {isCustomerView && (currentStatus !== "Accepted" && currentStatus !== "Approved" && currentStatus !== "Rejected") && (
+        <div className="max-w-4xl mx-auto mt-8 bg-white border border-slate-200 shadow-lg rounded-xl overflow-hidden p-6 sm:p-8 space-y-6">
+          <div className="border-b border-slate-100 pb-4">
+            <h3 className="text-lg font-black text-brand-navy uppercase tracking-tight flex items-center gap-2">
+              <PenTool className="w-5 h-5 text-brand-orange" />
+              Client Contract Authorization & Sizing Sign-off
+            </h3>
+            <p className="text-slate-500 text-xs mt-1">
+              Please review the quotation document above. Select your decision below to digitally sign and trigger the Bsecure engineering and installation pipeline.
+            </p>
+          </div>
+
+          {submissionError && (
+            <div className="bg-red-50 border-l-4 border-red-500 p-4 text-red-800 text-xs font-semibold flex items-center gap-2 rounded-r">
+              <ShieldAlert className="w-4 h-4 text-red-500" />
+              <span>{submissionError}</span>
+            </div>
+          )}
+
+          {submissionSuccess && (
+            <div className="bg-emerald-50 border-l-4 border-emerald-500 p-4 text-emerald-800 text-xs font-semibold flex items-center gap-2 rounded-r">
+              <Check className="w-4 h-4 text-emerald-500" />
+              <span>{submissionSuccess}</span>
+            </div>
+          )}
+
+          {!actionType ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <button
+                type="button"
+                onClick={() => { setActionType("approve"); setSubmissionError(""); }}
+                className="py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-sm uppercase tracking-wider transition-colors shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <CheckCircle className="w-5 h-5" />
+                Digitally Approve & Sign
+              </button>
+
+              <button
+                type="button"
+                onClick={() => { setActionType("reject"); setSubmissionError(""); }}
+                className="py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold rounded-lg text-sm uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <XCircle className="w-5 h-5" />
+                Decline Proposal
+              </button>
+            </div>
+          ) : actionType === "approve" ? (
+            <form onSubmit={handleApproveSubmit} className="space-y-4 animate-fade-in">
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  Type Your Name as Digital Signature Sign-Off
+                </label>
+                <p className="text-[11px] text-slate-400">
+                  By entering your full name, you execute a legally binding digital acceptance of this Bsecure Solar commercial configuration.
+                </p>
+                <input
+                  type="text"
+                  value={signatureName}
+                  onChange={(e) => setSignatureName(e.target.value)}
+                  placeholder={lead.name}
+                  required
+                  className="w-full bg-slate-50 border border-slate-200 rounded px-4 py-3 text-sm font-bold focus:bg-white focus:ring-2 focus:ring-brand-orange focus:outline-none"
+                />
+              </div>
+
+              <div className="flex gap-3 justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={() => { setActionType(null); setSubmissionError(""); }}
+                  className="px-4 py-2 text-slate-500 hover:text-slate-700 text-xs font-bold uppercase transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-colors shadow flex items-center gap-2 cursor-pointer"
+                >
+                  {isSubmitting ? "Processing Approval..." : "Digitally Authorize & Trigger Project Deployment"}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleRejectSubmit} className="space-y-4 animate-fade-in">
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  Reason for Declining
+                </label>
+                <p className="text-[11px] text-slate-400">
+                  Provide constructive comments so our engineering and solar sizing team can customize a revised option suited to your requirements.
+                </p>
+                <textarea
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  placeholder="E.g. I want to upgrade to premium double-sided dual glass panels, or adjust target installation date..."
+                  required
+                  rows={3}
+                  className="w-full bg-slate-50 border border-slate-200 rounded px-4 py-3 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-brand-orange focus:outline-none"
+                />
+              </div>
+
+              <div className="flex gap-3 justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={() => { setActionType(null); setSubmissionError(""); }}
+                  className="px-4 py-2 text-slate-500 hover:text-slate-700 text-xs font-bold uppercase transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="bg-red-600 hover:bg-red-700 text-white px-6 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-colors shadow flex items-center gap-2 cursor-pointer"
+                >
+                  {isSubmitting ? "Submitting Rejection..." : "Submit Decline Decision"}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,0 +1,40 @@
+version: "3.8"
+
+services:
+  bsecure-erp:
+    container_name: bsecure_erp_prod
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: bsecure-enterprise-erp:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - JWT_SECRET=bsecure_enterprise_jwt_super_secret_signing_key_2026
+      # Mount optional integrations when available
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - META_WHATSAPP_TOKEN=${META_WHATSAPP_TOKEN:-}
+      - META_PHONE_ID=${META_PHONE_ID:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    volumes:
+      # Persistent local storage for database and files across container restarts
+      - bsecure-data:/app/uploads
+      # Explicit database file persistence mapping
+      - ./data.json:/app/data.json
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1G
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+
+volumes:
+  bsecure-data:
+    name: bsecure_enterprise_persistent_volume
